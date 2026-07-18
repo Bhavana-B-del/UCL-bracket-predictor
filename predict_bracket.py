@@ -1,6 +1,6 @@
 """
 UCL Knockout Bracket Predictor
-================================
+
 Predicts UEFA Champions League knockout-stage outcomes (Round of 16 -> Final)
 using a dynamic Elo rating system, data-derived league strength weights, rolling
 form, historical European performance, and season points-per-game, fed into an
@@ -15,11 +15,7 @@ import numpy as np
 import pandas as pd
 import xgboost as xgb
 
-
-# ============================================================
-# 1. DATA LOADING & CLEANING
-# ============================================================
-
+# DATA LOADING & CLEANING
 def load_and_clean_data(path):
     """Load the raw match dataset and drop columns/rows not needed for modelling."""
     df = pd.read_csv(path)
@@ -59,10 +55,7 @@ def normalize_team_names(df):
     df['Opponent'] = df['Opponent'].replace(name_mapping_2)
     return df
 
-
-# ============================================================
-# 2. LEAGUE STRENGTH WEIGHTS (data-derived, not hand-assigned)
-# ============================================================
+# LEAGUE STRENGTH WEIGHTS (data-derived)
 
 def get_league_weights(df):
     """Derive a per-country strength weight from actual European competition
@@ -102,10 +95,7 @@ def apply_league_weights(df, league_weights):
     return df
 
 
-# ============================================================
-# 3. DYNAMIC ELO RATING SYSTEM
-# ============================================================
-
+# DYNAMIC ELO RATING SYSTEM
 def calculate_dynamic_elo(df, base_k=20, start_rating=1500):
     """Compute a rolling Elo rating for every team across match history.
     Only the PRE-match rating is stored as a feature, to avoid leaking the
@@ -151,10 +141,7 @@ def calculate_dynamic_elo(df, base_k=20, start_rating=1500):
     return df
 
 
-# ============================================================
-# 4. FEATURE ENGINEERING (form, European pedigree, season standing)
-# ============================================================
-
+# FEATURE ENGINEERING (form, European pedigree, season standing)
 def build_features(df):
     """Build the remaining model features: rolling recent form, historical
     European ('DNA') win rate, and season points-per-game — all computed as
@@ -213,11 +200,7 @@ def build_features(df):
 
 FEATURES = ['Elo_Diff', 'Form_Diff', 'DNA_Diff', 'PPG_Diff', 'League_Weight']
 
-
-# ============================================================
-# 5. MODEL TRAINING
-# ============================================================
-
+# MODEL TRAINING
 def train_model(df, train_cutoff_date='2017-06-01'):
     """Train an XGBoost classifier on matches before the cutoff date, so
     evaluation on later brackets reflects genuine out-of-sample prediction."""
@@ -226,11 +209,7 @@ def train_model(df, train_cutoff_date='2017-06-01'):
     model.fit(df.loc[train_mask, FEATURES], df.loc[train_mask, 'Is_Win'])
     return model
 
-
-# ============================================================
-# 6. BRACKET PREDICTION
-# ============================================================
-
+# BRACKET PREDICTION
 def get_team_stats(df, team_name, season):
     """Pull a team's most recent known feature values for the given season,
     falling back to neutral defaults for teams with no prior history."""
@@ -320,10 +299,7 @@ def simulate_brackets(df, model, test_data):
     return results
 
 
-# ============================================================
 # MAIN
-# ============================================================
-
 if __name__ == "__main__":
     df = load_and_clean_data("Full_Dataset.csv")
     df = normalize_team_names(df)
